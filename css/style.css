@@ -1,4 +1,4 @@
-/* 圣诞像素树 · 雪夜暖色系 */
+/* 圣诞爱心树 · 雪夜暖色系 */
 :root {
   --night: #081326;
   --ink: #fff6e6;
@@ -129,7 +129,7 @@ body[data-state="reveal"] .overlay-intro { opacity: 0; visibility: hidden; }
   margin: 0;
   font-family: var(--serif);
   font-weight: 700;
-  font-size: clamp(24px, 6.9vw, 30px);
+  font-size: clamp(21px, 6.2vw, 27px);
   line-height: 1.25;
   letter-spacing: 0.02em;
   color: #fff7e8;
@@ -159,8 +159,8 @@ body[data-state="reveal"] .overlay-intro { opacity: 0; visibility: hidden; }
 }
 .crop-box {
   position: relative;
-  width: min(54vw, 220px);
-  aspect-ratio: 29 / 33;
+  width: min(56vw, 232px);
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 20px;
   background: #0b1830;
