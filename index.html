@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081326">
+  <title>今年圣诞，你是一棵树 🎄</title>
+  <meta name="description" content="选一张你的头像，30 秒把你变成一棵会发光的像素圣诞树。照片只在你自己的手机里处理，不会上传。">
+  <meta property="og:title" content="今年圣诞，你是一棵树 🎄">
+  <meta property="og:description" content="选一张你的头像，30 秒把你变成一棵会发光的像素圣诞树。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-state="intro">
+  <noscript><p class="noscript">这棵树需要 JavaScript 才能长出来，请在浏览器设置里允许后刷新页面。</p></noscript>
+  <div class="app" id="app">
+
+    <button class="mute" id="muteBtn" type="button" aria-label="关闭音乐" aria-pressed="false">
+      <svg id="iconOn" class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M4 9.2v5.6h3.6l4.9 3.9V5.3L7.6 9.2H4z"/>
+        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M15.6 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.3a8.1 8.1 0 0 1 0 11.4"/>
+      </svg>
+      <svg id="iconOff" class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M4 9.2v5.6h3.6l4.9 3.9V5.3L7.6 9.2H4z"/>
+        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16 9.5l5 5M21 9.5l-5 5"/>
+      </svg>
+    </button>
+
+    <!-- 舞台：canvas 画树和雪，上面叠开场文字 / 裁切 / 过渡 -->
+    <div class="stage" id="stage">
+      <canvas id="scene" role="img" aria-label="一棵会发光的像素圣诞树，正在下雪"></canvas>
+
+      <section class="overlay overlay-intro" id="introOverlay">
+        <p class="eyebrow">A LITTLE CHRISTMAS GIFT</p>
+        <h1>今年圣诞，你是一棵树<span class="tree-emoji">🎄</span></h1>
+        <p class="sub">选一张你的头像，30 秒把你变成一棵会发光的像素圣诞树</p>
+      </section>
+
+      <section class="overlay overlay-crop" id="cropOverlay" hidden aria-label="调整头像位置">
+        <div class="crop-box" id="cropBox">
+          <img id="cropImg" alt="头像预览" draggable="false">
+          <svg class="crop-mask" viewBox="0 0 29 33" preserveAspectRatio="none" aria-hidden="true">
+            <path id="maskPath" fill="rgba(5,12,26,0.66)" fill-rule="evenodd" shape-rendering="crispEdges" d=""></path>
+          </svg>
+        </div>
+        <p class="crop-hint">拖动头像，让脸落在亮着的树形里</p>
+        <label class="zoom">
+          <span>小</span>
+          <input type="range" id="zoom" min="100" max="300" step="1" value="100" aria-label="缩放头像">
+          <span>大</span>
+        </label>
+      </section>
+
+      <section class="overlay overlay-trans" id="transOverlay" hidden aria-live="polite">
+        <div class="trans-emoji" id="transEmoji">😴</div>
+        <p id="transText">打个小盹…</p>
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      </section>
+
+      <div class="tap-hint" id="tapHint" hidden>点一点树，会掉星星 ✨</div>
+    </div>
+
+    <!-- 底部操作区：同一时间只显示一块 -->
+    <div class="dock">
+      <section class="dock-pane" id="dockIntro">
+        <p class="error" id="introError" hidden role="alert"></p>
+        <button class="btn btn-primary" id="pickBtn" type="button">选我的头像，开始变树</button>
+        <button class="link-btn" id="nameBtn" type="button">不选照片，用名字生成一棵 →</button>
+        <p class="privacy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/></svg>
+          <span>照片只在你的手机里处理，不会上传，也不会被任何人看到</span>
+        </p>
+      </section>
+
+      <section class="dock-pane" id="dockCrop" hidden>
+        <label class="field">
+          <span>怎么称呼你？<em>（可不填，会写进给你的祝福里）</em></span>
+          <input id="nameInput" type="text" maxlength="10" placeholder="比如：小王" autocomplete="off" enterkeyhint="done">
+        </label>
+        <button class="btn btn-primary" id="growBtn" type="button">开始变树 🌱</button>
+        <button class="link-btn" id="repickBtn" type="button">换一张照片</button>
+      </section>
+
+      <section class="dock-pane" id="dockName" hidden>
+        <label class="field">
+          <span>你的名字或昵称</span>
+          <input id="nameOnlyInput" type="text" maxlength="10" placeholder="比如：小王" autocomplete="off" enterkeyhint="done">
+        </label>
+        <button class="btn btn-primary" id="nameGrowBtn" type="button">种下我的名字 🌱</button>
+        <button class="link-btn" id="nameBackBtn" type="button">返回，还是选张头像吧</button>
+      </section>
+
+      <section class="dock-pane" id="dockReveal" hidden>
+        <div class="card">
+          <h2 id="greetTitle">圣诞快乐。</h2>
+          <p id="greetLine"></p>
+          <p class="sender" id="greetSender"></p>
+        </div>
+        <div class="filters" id="filters" role="tablist" aria-label="圣诞滤镜">
+          <button class="chip is-active" type="button" role="tab" aria-selected="true" data-filter="0">松绿星灯</button>
+          <button class="chip" type="button" role="tab" aria-selected="false" data-filter="1">奶油金松</button>
+          <button class="chip" type="button" role="tab" aria-selected="false" data-filter="2">原色挂灯</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="saveBtn" type="button">保存这棵树</button>
+          <button class="btn btn-ghost" id="againBtn" type="button">再做一棵</button>
+        </div>
+      </section>
+    </div>
+
+    <input type="file" id="fileInput" class="file-input" accept="image/*" tabindex="-1" aria-hidden="true">
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+
+  <!-- 海报弹层 -->
+  <div class="modal" id="posterModal" hidden role="dialog" aria-modal="true" aria-label="你的圣诞像素树海报">
+    <div class="modal-card">
+      <img id="posterImg" alt="你的圣诞像素树海报" draggable="false">
+      <p class="modal-hint" id="posterHint">长按图片保存，或直接发给朋友</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closePoster" type="button">回到我的树</button>
+        <a class="btn btn-primary" id="downloadPoster" download="我的圣诞像素树.jpg" hidden>下载图片</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/snow.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pixel-tree.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
