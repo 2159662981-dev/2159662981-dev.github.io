@@ -1,9 +1,9 @@
-/* 圣诞像素树 · 页面交互（状态机：开场 → 裁切 → 过渡 → 揭晓 → 海报） */
+/* 圣诞爱心树 · 页面交互（状态机：开场 → 裁切 → 过渡 → 揭晓 → 海报） */
 (function () {
   "use strict";
 
-  var PT = window.PixelTree;
-  var COLS = PT.COLS, ROWS = PT.ROWS, SW = PT.SW, SH = PT.SH;
+  var PT = window.HeartTree;
+  var SW = PT.SW, SH = PT.SH;
 
   // ---------- 配置（js/config.js 可改）----------
   var DEFAULTS = {
@@ -27,7 +27,7 @@
   var muteBtn = $("muteBtn");
   var introOverlay = $("introOverlay"), cropOverlay = $("cropOverlay"), transOverlay = $("transOverlay");
   var tapHint = $("tapHint");
-  var cropBox = $("cropBox"), cropImg = $("cropImg"), maskPath = $("maskPath"), zoom = $("zoom");
+  var cropBox = $("cropBox"), cropImg = $("cropImg"), zoom = $("zoom");
   var transEmoji = $("transEmoji"), transText = $("transText");
   var fileInput = $("fileInput");
   var dockIntro = $("dockIntro"), dockCrop = $("dockCrop"), dockName = $("dockName"), dockReveal = $("dockReveal");
@@ -51,18 +51,18 @@
   var srcImage = null;           // 当前选中的头像（HTMLImageElement）
   var cropUrl = null;            // 头像的 objectURL，换图 / 重来时释放
   var crop = { zoom: 1, cx: 0, cy: 0 };
-  var currentSource = null, currentModel = null, currentFilter = 0;
+  var currentSource = null, currentModel = null, currentMood = 0;
   var currentName = "", currentLine = "";
   var transToken = 0, tapHintTimer = 0, posterUrl = null, toastTimer = 0;
 
-  var DEMO_MODEL = PT.makeModel(PT.sourceFromName("Merry Christmas 2026"), 0);
+  var DEMO_MODEL = PT.makeModel(PT.sourceFromName("圣"), 0);
 
   var TRANS_STEPS = [
     ["😴", "打个小盹…"],
     ["🫧", "洗把脸…"],
-    ["🌲", "换上松针绿…"],
-    ["✨", "挂上小灯…"],
-    ["⭐", "点亮星星…"]
+    ["💗", "装进一颗爱心…"],
+    ["🎀", "系上红丝带…"],
+    ["✨", "点亮小灯…"]
   ];
 
   // ---------- 小工具 ----------
@@ -95,32 +95,18 @@
     introError.hidden = !msg;
   }
 
-  // ---------- 裁切蒙版（让朋友一眼看到头像的哪部分会变成树）----------
-  (function buildMask() {
-    var geom = PT.buildGeometry();
-    var d = "M0 0H" + COLS + "V" + ROWS + "H0Z";
-    for (var r = 0; r < ROWS; r++) {
-      for (var c = 0; c < COLS; c++) {
-        if (geom.kind[r * COLS + c] !== 0) d += "M" + c + " " + r + "h1v1h-1z";
-      }
-    }
-    maskPath.setAttribute("d", d);
-  })();
-
-  // ---------- 裁切视图 ----------
-  var RATIO = ROWS / COLS;
-
+  // ---------- 裁切视图（爱心内容取正方形区域）----------
   function visRect() {
     var w = srcImage.naturalWidth, h = srcImage.naturalHeight;
-    var baseW = Math.min(w, h / RATIO);
-    var vw = baseW / crop.zoom, vh = vw * RATIO;
+    var baseW = Math.min(w, h);
+    var vw = baseW / crop.zoom, vh = vw;
     return { x: crop.cx - vw / 2, y: crop.cy - vh / 2, w: vw, h: vh };
   }
 
   function clampCrop() {
     var w = srcImage.naturalWidth, h = srcImage.naturalHeight;
-    var baseW = Math.min(w, h / RATIO);
-    var vw = baseW / crop.zoom, vh = vw * RATIO;
+    var baseW = Math.min(w, h);
+    var vw = baseW / crop.zoom, vh = vw;
     crop.cx = clamp(crop.cx, vw / 2, Math.max(vw / 2, w - vw / 2));
     crop.cy = clamp(crop.cy, vh / 2, Math.max(vh / 2, h - vh / 2));
   }
@@ -218,7 +204,7 @@
   function updateChips() {
     var chips = filtersEl.querySelectorAll(".chip");
     for (var i = 0; i < chips.length; i++) {
-      var on = Number(chips[i].getAttribute("data-filter")) === currentFilter;
+      var on = Number(chips[i].getAttribute("data-mood")) === currentMood;
       chips[i].classList.toggle("is-active", on);
       chips[i].setAttribute("aria-selected", on ? "true" : "false");
     }
@@ -226,9 +212,9 @@
 
   function reveal() {
     transOverlay.hidden = true;
-    currentFilter = 0;
+    currentMood = 0;
     currentLine = pickLine();
-    currentModel = PT.makeModel(currentSource, currentFilter);
+    currentModel = PT.makeModel(currentSource, currentMood);
     setState("reveal");
     scene.setModel(currentModel);
     greetTitle.textContent = currentName ? "亲爱的" + currentName + "，圣诞快乐。" : "圣诞快乐。";
@@ -427,19 +413,19 @@
     if (state === "crop") applyCropView();
   });
 
-  // 滤镜切换
+  // 氛围切换（暖金松 / 雪夜蓝 / 莓果红）
   filtersEl.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest(".chip") : null;
     if (!btn || !currentModel) return;
-    var idx = Number(btn.getAttribute("data-filter"));
-    if (idx === currentFilter) return;
-    currentFilter = idx;
-    currentModel = PT.makeModel(currentSource, currentFilter);
+    var idx = Number(btn.getAttribute("data-mood"));
+    if (idx === currentMood) return;
+    currentMood = idx;
+    currentModel = PT.makeModel(currentSource, currentMood);
     scene.setModel(currentModel, { keepReveal: true });
     updateChips();
   });
 
-  // 点树：掉星星 + 八音盒单音
+  // 点爱心/树：冒出小爱心 + 八音盒单音
   canvas.addEventListener("pointerdown", function (e) {
     if (state !== "reveal") return;
     var rect = canvas.getBoundingClientRect();
